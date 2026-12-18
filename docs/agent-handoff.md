@@ -6,10 +6,19 @@
 
 - Sitewright Doctor reports `IMPLEMENTATION_READY` using `nextjs-app-router` policy pack.
 - The repository has structured intent, coherent planning, and an executable task.
-- Active task: 061-replace-lookbook-development-images-with-approved-owner-images.md.
+- Active task: none (062 done; 061 superseded with its owner Lookbook review still open).
 <!-- END:sitewright-handoff-state -->
 
 ## Current state
+
+- Task 062 (done, pushed to `master` 2026-12-18): lash lift, brow lamination, silk lashes,
+  and a lash+brow package (makeup track) are bookable; the booking service step
+  has an All/Hair/Makeup filter; the package uses a reusable promo window
+  (bookable through 2027-02-28, appointments through 2027-03-14 Skopje). The
+  click-through also fixed a pre-existing cross-bundle `BookingError` bug that
+  turned every live booking error into 503. Macedonian prices read `од`.
+  Verify the Netlify deploy of this push and live availability. Task 061's
+  Lookbook rendered review is still open.
 
 - Owner-directed Macedonian copy is now customer-facing: the homepage has a
   brand-led hero with a concise customer introduction, three broad service
@@ -98,6 +107,12 @@
   delivered bilingual customer email before task completion or deployment.
 
 ## Durable gotchas
+
+- Plain `pnpm dev` uses the real Google Calendar and Resend from `.env.local`.
+  For click-throughs set `BOOKING_FAKE_PROVIDERS=1 BOOKING_LOCAL_TEST_MODE=0`
+  and override Google/Resend env vars with dummy `x` values (blank values get
+  refilled from `.env.local`); add `BOOKING_FAKE_NOW=<ISO>` to time-travel.
+  Next 16 refuses a second `next dev` in the same folder.
 
 - Read `AGENTS.md`, `docs/agent-handoff.md`, `REPO_MAP.md`, and the active task before broad source exploration.
 - Refresh this handoff whenever product, planning, policy, or active-task state changes.

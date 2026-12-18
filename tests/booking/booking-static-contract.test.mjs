@@ -8,9 +8,11 @@ const read = (file) => readFile(new URL(`../../${file}`, import.meta.url), 'utf8
 
 test('booking SSR entry validates search params, provides a stable Skopje date, and keeps the no-script phone fallback', async () => {
   const page = await read('src/app/booking/page.jsx');
+  assert.match(page, /await connection\(\)/);
   assert.match(page, /await searchParams/);
-  assert.match(page, /SERVICES\.some/);
-  assert.match(page, /skopjeToday\(\)/);
+  assert.match(page, /getBookableServices\(now\)/);
+  assert.match(page, /bookableServiceIds\.includes\(params\.service\)/);
+  assert.match(page, /skopjeToday\(now\)/);
   assert.doesNotMatch(page, /Suspense|useSearchParams/);
   assert.match(page, /<noscript>/);
   assert.match(page, /Јавете се на/);
@@ -62,8 +64,8 @@ test('booking controls retain lifecycle hooks while customer notices stay in one
     },
     {
       id: 'makeup',
-      label: 'Шминка',
-      description: 'Шминка за изгледот што го замислувате.',
+      label: 'Шминка, трепки и веѓи',
+      description: 'Шминка, ламинирање на трепки и веѓи и свилени трепки.',
     },
   ]);
   assert.deepEqual(homepageCopy.en.services.groups, [
@@ -79,8 +81,8 @@ test('booking controls retain lifecycle hooks while customer notices stay in one
     },
     {
       id: 'makeup',
-      label: 'Makeup',
-      description: 'Makeup for the look you have in mind.',
+      label: 'Makeup, lashes & brows',
+      description: 'Makeup, lash lift, brow lamination and silk lashes.',
     },
   ]);
   assert.doesNotMatch(home, /SERVICES|serviceNames|priceLabel|durationMinutes/);

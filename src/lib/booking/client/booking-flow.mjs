@@ -1,3 +1,5 @@
+import { formatSkopjeDateTime } from './date-format.mjs';
+
 export const PUBLIC_BOUNDS = Object.freeze({ name: 80, phone: 40, email: 160 });
 export const initialBookingFlow = Object.freeze({ step: 'service', serviceId: '', date: '', start: '', name: '', phone: '', email: '', availability: 'idle', starts: [], submit: 'idle', key: '', keyFingerprint: '', notice: '', confirmation: null });
 export function normalizedContact(flow) { return { name: flow.name.trim(), phone: flow.phone.trim(), email: flow.email.trim() }; }
@@ -13,7 +15,7 @@ export function createAvailabilityRequestGate() {
   return { start(nextController) { controller?.abort(); controller = nextController; generation += 1; return generation; }, current(value) { return value === generation; }, clear() { controller?.abort(); controller = null; generation += 1; return generation; }, dispose() { return this.clear(); } };
 }
 export function createSubmissionGate() { let locked = false; return { acquire() { if (locked) return false; locked = true; return true; }, release() { locked = false; }, locked: () => locked }; }
-export function skopjeLabel(instant, language, options = {}) { return new Intl.DateTimeFormat(language === 'mk' ? 'mk-MK' : 'en-GB', { timeZone: 'Europe/Skopje', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', ...options }).format(new Date(instant)); }
+export function skopjeLabel(instant, language) { return formatSkopjeDateTime(instant, language); }
 export function skopjeToday(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Skopje', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));

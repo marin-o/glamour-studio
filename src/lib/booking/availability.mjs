@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 
-import { getService, getServiceOccupancyMinutes, getServiceWorkTrack, POST_SERVICE_BUFFER_MINUTES } from './services.mjs';
+import { getService, getServiceOccupancyMinutes, getServiceWorkTrack, isAppointmentDateAllowed, POST_SERVICE_BUFFER_MINUTES } from './services.mjs';
 import { getWorkingWindow, parseStudioDate, SLOT_INTERVAL_MINUTES, STUDIO_TIME_ZONE } from './studio-rules.mjs';
 
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -128,6 +128,9 @@ export function getAvailableStarts(request) {
     end: parseInstant(end, 'normalized busy interval end'),
   }));
   const parsedConstraints = parseConstraints(constraints);
+
+  // Promo services only accept appointments up to their last appointment date.
+  if (!isAppointmentDateAllowed(service.id, requestedDate.toString())) return [];
 
   if (parsedConstraints?.bookingHorizonDays !== undefined) {
     const horizonDate = parsedConstraints.now

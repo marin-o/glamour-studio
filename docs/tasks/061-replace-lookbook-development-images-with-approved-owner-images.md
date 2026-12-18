@@ -1,6 +1,6 @@
 # Replace Lookbook development images with approved owner images
 
-Status: IN PROGRESS
+Status: SUPERSEDED
 Depends on: None
 Owner: AI-assisted implementation
 Approver: Owner
@@ -113,3 +113,7 @@ horizontal Lookbook experience and honest bilingual accessibility copy.
   descriptions remains pending. The required adversarial review was retried
   after its initial workspace-credit error and completed with the two
   documentation corrections above.
+
+- Transition: superseded at 2026-12-18 for the owner-prioritized lash and brow
+  service addition (task 062). Implementation is committed in `fe53b44`; owner
+  review of rendered order, crops, and bilingual descriptions remains open.

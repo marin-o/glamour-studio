@@ -101,10 +101,10 @@ const homepageContent = {
       },
       {
         id: "makeup",
-        label: bilingual("Шминка", "Makeup"),
+        label: bilingual("Шминка, трепки и веѓи", "Makeup, lashes & brows"),
         description: bilingual(
-          "Шминка за изгледот што го замислувате.",
-          "Makeup for the look you have in mind.",
+          "Шминка, ламинирање на трепки и веѓи и свилени трепки.",
+          "Makeup, lash lift, brow lamination and silk lashes.",
         ),
       },
     ],

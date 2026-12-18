@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../LanguageProvider";
 import SiteNavigation from "../SiteNavigation";
 import { SERVICES } from "../../lib/booking/services.mjs";
-import { bookingCopy, serviceNames } from "../../lib/booking/booking-copy";
+import { bookingCopy, localizedPriceLabel, serviceNames } from "../../lib/booking/booking-copy";
 import { homepageCopy } from "../../lib/homepage-copy";
 import { homepageHeroMedia } from "../../lib/homepage-media";
 import { createBookingApi } from "../../lib/booking/client/booking-api.mjs";
@@ -19,6 +19,11 @@ import {
   skopjeLabel,
   skopjeToday,
 } from "../../lib/booking/client/booking-flow.mjs";
+import {
+  formatDayMonthShort,
+  formatSkopjeTime,
+  formatWeekdayShort,
+} from "../../lib/booking/client/date-format.mjs";
 
 const phoneHref = "tel:077643005";
 const safeStates = new Set(["safe", "invalid"]);
@@ -31,12 +36,8 @@ function durationLabel(minutes, language) {
   return language === "mk" ? `${minutes} мин.` : `${minutes} min`;
 }
 
-function timeLabel(value, language) {
-  return new Intl.DateTimeFormat(language === "mk" ? "mk-MK" : "en-GB", {
-    timeZone: "Europe/Skopje",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
+function timeLabel(value) {
+  return formatSkopjeTime(value);
 }
 
 function PrimaryButton({ children, ...props }) {
@@ -91,7 +92,7 @@ function BookingSummary({ booking, language, copy }) {
             <p className="mt-2 text-2xl font-bold leading-tight">{serviceNames[service.id][language]}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="rounded-full bg-peach px-3 py-1.5 text-sm font-bold text-accent-deep">{durationLabel(service.durationMinutes, language)}</span>
-              <span className="rounded-full bg-peach px-3 py-1.5 text-sm font-bold text-accent-deep">{service.priceLabel}</span>
+              <span className="rounded-full bg-peach px-3 py-1.5 text-sm font-bold text-accent-deep">{localizedPriceLabel(service.priceLabel, language)}</span>
             </div>
             <div className="mt-5 border-t border-line pt-5">
               <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-accent">{copy.dateTime}</p>
@@ -118,8 +119,8 @@ function DateRail({ dates, selected, language, copy, onSelect }) {
               onClick={() => onSelect(date.value)}
               type="button"
             >
-              <span className={`block text-xs font-extrabold uppercase tracking-[0.08em] ${active ? "text-surface/75" : "text-accent"}`}>{date.isToday ? copy.today : new Intl.DateTimeFormat(language === "mk" ? "mk-MK" : "en-GB", { timeZone: "UTC", weekday: "short" }).format(new Date(`${date.value}T12:00:00Z`))}</span>
-              <span className="mt-0.5 block text-sm font-bold">{new Intl.DateTimeFormat(language === "mk" ? "mk-MK" : "en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date.value}T12:00:00Z`))}</span>
+              <span className={`block text-xs font-extrabold uppercase tracking-[0.08em] ${active ? "text-surface/75" : "text-accent"}`}>{date.isToday ? copy.today : formatWeekdayShort(date.value, language)}</span>
+              <span className="mt-0.5 block text-sm font-bold">{formatDayMonthShort(date.value, language)}</span>
             </button>
           );
         })}
@@ -147,7 +148,7 @@ function SlotGroup({ label, starts, selected, language, onSelect }) {
         {starts.map((start) => (
           <label className="group relative cursor-pointer" key={start}>
             <input checked={selected === start} className="peer sr-only" name="management-slot" onChange={() => onSelect(start)} type="radio" />
-            <span className="flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-2 text-center text-[0.82rem] font-bold text-ink transition-colors hover:border-accent hover:bg-peach/60 peer-checked:border-accent-deep peer-checked:bg-accent-deep peer-checked:text-surface peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">{timeLabel(start, language)}</span>
+            <span className="flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-2 text-center text-[0.82rem] font-bold text-ink transition-colors hover:border-accent hover:bg-peach/60 peer-checked:border-accent-deep peer-checked:bg-accent-deep peer-checked:text-surface peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">{timeLabel(start)}</span>
           </label>
         ))}
       </div>
@@ -155,7 +156,7 @@ function SlotGroup({ label, starts, selected, language, onSelect }) {
   );
 }
 
-export default function BookingManagementExperience() {
+export default function BookingManagementExperience({ clockOffsetMs = 0 }) {
   const { language } = useLanguage();
   const copy = bookingCopy[language].management;
   const capabilityRef = useRef("");
@@ -173,7 +174,9 @@ export default function BookingManagementExperience() {
   const [notice, setNotice] = useState("");
   const [mutationState, setMutationState] = useState("idle");
   const navigationRef = useRef(null);
-  const dates = useMemo(() => managementDates(skopjeToday()), []);
+  // clockOffsetMs is non-zero only under the development-only fake booking clock.
+  const clientNow = useCallback(() => new Date(Date.now() + (Number.isFinite(clockOffsetMs) ? clockOffsetMs : 0)), [clockOffsetMs]);
+  const dates = useMemo(() => managementDates(skopjeToday(clientNow())), [clientNow]);
   const groupedStarts = useMemo(() => managementSlotGroups(starts, language), [starts, language]);
 
   const phone = <a className="font-bold text-accent-deep underline decoration-2 underline-offset-4 hover:text-accent" href={phoneHref}>{bookingCopy[language].phoneAction}</a>;
@@ -292,7 +295,7 @@ export default function BookingManagementExperience() {
       return;
     }
     setView("reschedule");
-    const firstDate = dates[0]?.value ?? skopjeToday();
+    const firstDate = dates[0]?.value ?? skopjeToday(clientNow());
     loadAvailability(firstDate);
   };
 
@@ -326,7 +329,7 @@ export default function BookingManagementExperience() {
   };
 
   const beginCancel = () => {
-    if (!managementCanReschedule(booking) || !managementCanCancel(booking)) {
+    if (!managementCanReschedule(booking) || !managementCanCancel(booking, clientNow())) {
       setView("cancellationCutoff");
       return;
     }

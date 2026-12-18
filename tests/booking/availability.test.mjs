@@ -22,11 +22,17 @@ test('the catalog contains exactly the confirmed services', () => {
     { id: 'highlights', name: 'Highlights', priceLabel: 'from 3500 MKD', durationMinutes: 240 },
     { id: 'keratin-treatment', name: 'Keratin Treatment for hydration', priceLabel: '1500–2000 MKD', durationMinutes: 90 },
     { id: 'makeup', name: 'Makeup', priceLabel: '1500 MKD', durationMinutes: 60 },
+    { id: 'lash-lift', name: 'Lash lift', priceLabel: '1500 MKD', durationMinutes: 60 },
+    { id: 'brow-lamination', name: 'Brow lamination', priceLabel: '1500 MKD', durationMinutes: 60 },
+    { id: 'silk-lashes', name: 'Silk lashes', priceLabel: '1500 MKD', durationMinutes: 120 },
+    { id: 'lash-brow-package', name: 'Package: Lash Lift and Brow Lamination', priceLabel: '2500 MKD', durationMinutes: 90, promo: { bookableUntil: '2027-02-28', appointmentsUntil: '2027-03-14' } },
     { id: 'balayage', name: 'Balayage', priceLabel: 'from 4500 MKD', durationMinutes: 300 },
   ]);
   assert.throws(() => getService('unconfirmed-service'), /confirmed service/);
-  assert.equal(getServiceWorkTrack('makeup'), 'makeup');
-  for (const service of SERVICES.filter(({ id }) => id !== 'makeup')) assert.equal(getServiceWorkTrack(service.id), 'hair');
+  const makeupTrackIds = ['makeup', 'lash-lift', 'brow-lamination', 'silk-lashes', 'lash-brow-package'];
+  for (const id of makeupTrackIds) assert.equal(getServiceWorkTrack(id), 'makeup');
+  for (const service of SERVICES.filter(({ id }) => !makeupTrackIds.includes(id))) assert.equal(getServiceWorkTrack(service.id), 'hair');
+  for (const id of makeupTrackIds.slice(1)) assert.equal(getServiceBookingDurationMinutes(id), getService(id).durationMinutes);
 });
 
 test('seasonal working windows use the requested Skopje date and DST offset', () => {
@@ -131,6 +137,8 @@ test('availability blocks only the requested work track while unknown intervals 
   assert.equal(getAvailableStarts({ serviceId: 'short-hair-haircut', date: winterDate, busyIntervals: [{ ...interval, track: 'makeup' }] }).includes(interval.start), true);
   assert.equal(getAvailableStarts({ serviceId: 'short-hair-haircut', date: winterDate, busyIntervals: [{ ...interval, track: 'hair' }] }).includes(interval.start), false);
   assert.equal(getAvailableStarts({ serviceId: 'makeup', date: winterDate, busyIntervals: [interval] }).includes(interval.start), false);
+  assert.equal(getAvailableStarts({ serviceId: 'lash-lift', date: winterDate, busyIntervals: [{ ...interval, track: 'hair' }] }).includes(interval.start), true);
+  assert.equal(getAvailableStarts({ serviceId: 'lash-lift', date: winterDate, busyIntervals: [{ ...interval, track: 'makeup' }] }).includes(interval.start), false);
 });
 
 test('normalization retains overlapping intervals from distinct work tracks', () => {

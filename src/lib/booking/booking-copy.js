@@ -14,6 +14,8 @@ export const bookingCopy = {
     of: 'од',
     choose: 'Изберете услуга',
     serviceHint: 'Изберете ја услугата што сакате да ја закажете.',
+    serviceFilter: { label: 'Филтрирај услуги', all: 'Сите', hair: 'Коса', makeup: 'Шминка' },
+    promo: 'Промо',
     selected: 'избрано',
     selectedService: 'Избрана услуга',
     changeService: 'Промени услуга',
@@ -116,6 +118,8 @@ export const bookingCopy = {
     of: 'of',
     choose: 'Choose a service',
     serviceHint: 'Select the service you would like to book.',
+    serviceFilter: { label: 'Filter services', all: 'All', hair: 'Hair', makeup: 'Makeup' },
+    promo: 'Promo',
     selected: 'selected',
     selectedService: 'Selected service',
     changeService: 'Change service',
@@ -221,6 +225,15 @@ export const serviceNames = {
   highlights: bilingual('Шатирање', 'Highlights'),
   'keratin-treatment': bilingual('Кератински третман за хидратација', 'Keratin Treatment for hydration'),
   makeup: bilingual('Шминкање', 'Makeup'),
+  'lash-lift': bilingual('Ламинирање на трепки', 'Lash lift'),
+  'brow-lamination': bilingual('Ламинирање на веѓи', 'Brow lamination'),
+  'silk-lashes': bilingual('Свилени трепки', 'Silk lashes'),
+  'lash-brow-package': bilingual('Пакет ламинирање на трепки и веѓи', 'Package: Lash Lift and Brow Lamination'),
   balayage: bilingual('Балајаж', 'Balayage'),
   hairstyling: bilingual('Фризура', 'Hairstyling'),
 };
+
+export function localizedPriceLabel(priceLabel, language) {
+  const label = String(priceLabel ?? '');
+  return language === 'mk' ? label.replace(/^from\s+/i, 'од ') : label;
+}

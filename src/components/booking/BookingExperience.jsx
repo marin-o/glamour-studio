@@ -15,7 +15,7 @@ import { useLanguage } from "../LanguageProvider";
 import SiteNavigation from "../SiteNavigation";
 import { TransitionLink } from "../motion/PageTransition";
 import { SERVICES } from "../../lib/booking/services.mjs";
-import { bookingCopy, serviceNames } from "../../lib/booking/booking-copy";
+import { bookingCopy, localizedPriceLabel, serviceNames } from "../../lib/booking/booking-copy";
 import { homepageCopy } from "../../lib/homepage-copy";
 import { homepageHeroMedia } from "../../lib/homepage-media";
 import { createBookingApi } from "../../lib/booking/client/booking-api.mjs";
@@ -34,6 +34,19 @@ import {
   createAvailabilityRequestGate,
   createSubmissionGate,
 } from "../../lib/booking/client/booking-flow.mjs";
+import {
+  formatDayMonthShort,
+  formatPlainDateLong,
+  formatSkopjeTime,
+  formatWeekdayShort,
+  skopjeHourOf,
+} from "../../lib/booking/client/date-format.mjs";
+import { appointmentDateMax, capDateOptions, isDateWithinMax } from "../../lib/booking/client/date-bounds.mjs";
+import {
+  DEFAULT_SERVICE_FILTER,
+  SERVICE_FILTERS,
+  groupServicesByTrack,
+} from "../../lib/booking/client/service-filter.mjs";
 
 const api = createBookingApi({ fetch: (...args) => fetch(...args) });
 const phoneHref = "tel:077643005";
@@ -78,45 +91,27 @@ function durationLabel(minutes, language) {
 
 function quickDateOptions(language, today = skopjeToday()) {
   const [year, month, day] = today.split("-").map(Number);
-  const locale = language === "mk" ? "mk-MK" : "en-GB";
   return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(Date.UTC(year, month - 1, day + index, 12));
+    const value = new Date(Date.UTC(year, month - 1, day + index, 12)).toISOString().slice(0, 10);
     return {
-      value: date.toISOString().slice(0, 10),
-      weekday: new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short" }).format(date),
-      dayMonth: new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short" }).format(date),
+      value,
+      weekday: formatWeekdayShort(value, language),
+      dayMonth: formatDayMonthShort(value, language),
       isToday: index === 0,
     };
   });
 }
 
 function plainDateLabel(value, language) {
-  if (!value) return "";
-  const date = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(date.valueOf())) return "";
-  return new Intl.DateTimeFormat(language === "mk" ? "mk-MK" : "en-GB", {
-    timeZone: "UTC",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(date);
+  return formatPlainDateLong(value, language);
 }
 
-function timeLabel(start, language) {
-  return new Intl.DateTimeFormat(language === "mk" ? "mk-MK" : "en-GB", {
-    timeZone: "Europe/Skopje",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(start));
+function timeLabel(start) {
+  return formatSkopjeTime(start);
 }
 
 function skopjeHour(start) {
-  const part = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Skopje",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(start)).find((item) => item.type === "hour");
-  return Number(part?.value ?? 0);
+  return skopjeHourOf(start);
 }
 
 function Progress({ step, copy, prefersReducedMotion }) {
@@ -204,7 +199,7 @@ function BookingSummary({ flow, service, language, copy, onChangeService, prefer
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="rounded-full bg-peach px-3 py-1.5 text-sm font-bold text-accent-deep">{durationLabel(shownService.durationMinutes, language)}</span>
-                <span className="rounded-full bg-peach px-3 py-1.5 text-sm font-bold text-accent-deep">{shownService.priceLabel}</span>
+                <span className="rounded-full bg-peach px-3 py-1.5 text-sm font-bold text-accent-deep">{localizedPriceLabel(shownService.priceLabel, language)}</span>
               </div>
               <div className="mt-5 border-t border-line pt-5">
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-accent">{copy.steps[1]}</p>
@@ -229,7 +224,7 @@ function BookingSummary({ flow, service, language, copy, onChangeService, prefer
   );
 }
 
-function DateRail({ dates, selected, invalid, copy, onSelect }) {
+function DateRail({ dates, min, max, selected, invalid, copy, onSelect }) {
   return (
     <>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
@@ -265,7 +260,8 @@ function DateRail({ dates, selected, invalid, copy, onSelect }) {
             aria-describedby={invalid ? "date-status" : "date-hint"}
             aria-invalid={invalid}
             className="min-h-14 w-full cursor-pointer rounded-[1.5rem] border border-line-strong bg-surface pl-12 pr-4 text-base font-semibold text-ink outline-none transition-colors hover:border-accent focus:border-accent-deep focus:ring-3 focus:ring-blush/50"
-            min={dates[0]?.value}
+            max={max || undefined}
+            min={min}
             onChange={(event) => onSelect(event.target.value)}
             type="date"
             value={selected}
@@ -274,6 +270,27 @@ function DateRail({ dates, selected, invalid, copy, onSelect }) {
       </label>
       <p id="date-hint" className="mt-1.5 text-xs text-muted">{copy.dateHint}</p>
     </>
+  );
+}
+
+function ServiceFilter({ value, copy, onSelect }) {
+  return (
+    <div aria-label={copy.serviceFilter.label} className="mt-4 flex gap-2" role="group">
+      {SERVICE_FILTERS.map((filter) => {
+        const active = value === filter;
+        return (
+          <button
+            aria-pressed={active}
+            className={`min-h-11 flex-1 rounded-full border px-4 py-2 text-sm font-extrabold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:flex-none sm:px-6 ${active ? "border-accent-deep bg-accent-deep text-surface" : "border-line-strong bg-surface text-ink hover:border-accent hover:bg-peach/60"}`}
+            key={filter}
+            onClick={() => onSelect(filter)}
+            type="button"
+          >
+            {copy.serviceFilter[filter]}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -287,7 +304,7 @@ function SlotGroup({ label, starts, selected, invalid, language, copy, onSelect 
           <label className="group relative cursor-pointer" key={start}>
             <input checked={selected === start} onChange={() => onSelect(start)} className="peer sr-only" name="slot" type="radio" />
             <span className="flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-2 text-center text-[0.82rem] font-bold text-ink transition-colors hover:border-accent hover:bg-peach/60 peer-checked:border-accent-deep peer-checked:bg-accent-deep peer-checked:hover:bg-accent peer-checked:text-surface peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-              {timeLabel(start, language)}
+              {timeLabel(start)}
               <span className="sr-only">, {selected === start ? copy.selected : ""}</span>
             </span>
           </label>
@@ -333,7 +350,7 @@ function CarouselPanel({ active, children, index, panelRef }) {
   );
 }
 
-export default function BookingExperience({ initialServiceId = "", initialSkopjeDate = "" }) {
+export default function BookingExperience({ bookableServiceIds, initialServiceId = "", initialSkopjeDate = "" }) {
   const { language } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const t = bookingCopy[language];
@@ -350,6 +367,15 @@ export default function BookingExperience({ initialServiceId = "", initialSkopje
     [flow, selectedServiceId],
   );
   const [retry, setRetry] = useState(0);
+  const [serviceFilter, setServiceFilter] = useState(DEFAULT_SERVICE_FILTER);
+  // The server decides which services are bookable at request time (promo
+  // windows); the client never re-evaluates the clock, so hydration matches.
+  const bookableKey = Array.isArray(bookableServiceIds) ? bookableServiceIds.join("|") : null;
+  const bookableServices = useMemo(
+    () => bookableKey === null ? SERVICES : SERVICES.filter((item) => bookableKey.split("|").includes(item.id)),
+    [bookableKey],
+  );
+  const serviceGroups = useMemo(() => groupServicesByTrack(serviceFilter, bookableServices), [serviceFilter, bookableServices]);
   const gateRef = useRef(createAvailabilityRequestGate());
   const submitGateRef = useRef(createSubmissionGate());
   const mainRef = useRef(null);
@@ -370,7 +396,9 @@ export default function BookingExperience({ initialServiceId = "", initialSkopje
   const errorRef = useRef();
   const service = useMemo(() => SERVICES.find((item) => item.id === selectedServiceId), [selectedServiceId]);
   const stableSkopjeDate = initialSkopjeDate || skopjeToday();
-  const quickDates = useMemo(() => quickDateOptions(language, stableSkopjeDate), [language, stableSkopjeDate]);
+  // Promo services cap the selectable range at their last appointment date.
+  const dateMax = appointmentDateMax(selectedServiceId);
+  const quickDates = useMemo(() => capDateOptions(quickDateOptions(language, stableSkopjeDate), dateMax), [language, stableSkopjeDate, dateMax]);
   const morningStarts = flow.starts.filter((start) => skopjeHour(start) < 12);
   const afternoonStarts = flow.starts.filter((start) => skopjeHour(start) >= 12);
   const activeScreenIndex = Math.max(0, carouselSteps.indexOf(flow.step));
@@ -538,7 +566,7 @@ export default function BookingExperience({ initialServiceId = "", initialSkopje
   }, [flow.step, flow.serviceId, flow.date, getCachedAvailability, requestAvailability, retry]);
 
   const set = (field, value) => setFlow((current) => field === "serviceId" || field === "date"
-    ? { ...current, [field]: value, start: "", starts: [], availability: "idle", notice: "" }
+    ? { ...current, [field]: value, ...(field === "serviceId" && !isDateWithinMax(current.date, appointmentDateMax(value)) ? { date: "" } : {}), start: "", starts: [], availability: "idle", notice: "" }
     : { ...current, [field]: value, notice: "" });
   const changeService = () => {
     setFlow((current) => ({ ...current, step: "service", notice: "" }));
@@ -632,24 +660,44 @@ export default function BookingExperience({ initialServiceId = "", initialSkopje
               <fieldset className="pt-3">
                 <legend ref={serviceStepRef} tabIndex="-1" className="text-3xl font-bold tracking-[-0.025em] outline-none">{t.choose}</legend>
                 <p className="mt-2 text-sm text-muted">{t.serviceHint}</p>
-                <div className="mt-5 grid grid-cols-2 gap-2">
-                  {SERVICES.map((item) => (
-                    <label
-                      className="group relative grid min-h-28 min-w-0 cursor-pointer grid-cols-1 items-start gap-2 rounded-[1.25rem] border border-line-strong bg-surface px-3 py-3 transition-colors hover:border-accent hover:bg-peach/35 has-[:checked]:border-accent-deep has-[:checked]:bg-peach/70 has-[:checked]:shadow-[0_12px_30px_rgb(92_56_44_/_0.1)] has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent lg:min-h-[4.75rem] lg:grid-cols-[auto_1fr] lg:gap-3 lg:rounded-[1.5rem] lg:px-4 lg:py-3"
-                      key={item.id}
-                    >
-                      <input checked={selectedServiceId === item.id} onChange={() => set("serviceId", item.id)} className="peer sr-only" type="radio" name="service" />
-                      <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-full border-2 border-accent/50 text-sm text-transparent transition-colors peer-checked:border-accent-deep peer-checked:bg-accent-deep peer-checked:text-surface peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">✓</span>
-                      <span className="min-w-0">
-                        <span className="block text-base font-bold leading-tight text-ink sm:text-lg">{serviceNames[item.id][language]}</span>
-                        <span className="mt-2 flex min-w-0 flex-wrap gap-1.5 sm:gap-2">
-                          <span className="whitespace-nowrap rounded-full bg-surface-warm px-2 py-1 text-[0.7rem] font-bold leading-tight text-muted sm:px-2.5 sm:text-xs">{durationLabel(item.durationMinutes, language)}</span>
-                          <span className="whitespace-nowrap rounded-full bg-surface-warm px-2 py-1 text-[0.7rem] font-extrabold leading-tight text-accent-deep sm:px-2.5 sm:text-xs">{item.priceLabel}</span>
-                        </span>
-                        <span className="sr-only">, {selectedServiceId === item.id ? t.selected : ""}</span>
-                      </span>
-                    </label>
-                  ))}
+                <ServiceFilter value={serviceFilter} copy={t} onSelect={setServiceFilter} />
+                <div className="mt-5 space-y-6">
+                  {serviceGroups.map((group) => {
+                    const grouped = serviceGroups.length > 1;
+                    const headingId = `service-group-${group.track}`;
+                    return (
+                    <div aria-labelledby={grouped ? headingId : undefined} key={group.track} role={grouped ? "group" : undefined}>
+                      {grouped && (
+                        <div className="mb-3 flex items-center gap-3">
+                          <p id={headingId} className="text-xs font-extrabold uppercase tracking-[0.14em] text-accent">{t.serviceFilter[group.track]}</p>
+                          <span aria-hidden="true" className="h-px flex-1 bg-line-strong" />
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        {group.services.map((item, index) => (
+                          <label
+                            className={`${index === group.services.length - 1 && group.services.length % 2 === 1 ? "col-span-2 " : ""}group relative grid min-h-28 min-w-0 cursor-pointer grid-cols-1 items-start gap-2 rounded-[1.25rem] border border-line-strong bg-surface px-3 py-3 transition-colors hover:border-accent hover:bg-peach/35 has-[:checked]:border-accent-deep has-[:checked]:bg-peach/70 has-[:checked]:shadow-[0_12px_30px_rgb(92_56_44_/_0.1)] has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent lg:min-h-[4.75rem] lg:grid-cols-[auto_1fr] lg:gap-3 lg:rounded-[1.5rem] lg:px-4 lg:py-3`}
+                            key={item.id}
+                          >
+                            <input checked={selectedServiceId === item.id} onChange={() => set("serviceId", item.id)} className="peer sr-only" type="radio" name="service" />
+                            <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-full border-2 border-accent/50 text-sm text-transparent transition-colors peer-checked:border-accent-deep peer-checked:bg-accent-deep peer-checked:text-surface peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">✓</span>
+                            <span className="min-w-0">
+                              <span className="block text-base font-bold leading-tight text-ink sm:text-lg">{serviceNames[item.id][language]}</span>
+                              <span className="mt-2 flex min-w-0 flex-wrap gap-1.5 sm:gap-2">
+                                <span className="whitespace-nowrap rounded-full bg-surface-warm px-2 py-1 text-[0.7rem] font-bold leading-tight text-muted sm:px-2.5 sm:text-xs">{durationLabel(item.durationMinutes, language)}</span>
+                                <span className="whitespace-nowrap rounded-full bg-surface-warm px-2 py-1 text-[0.7rem] font-extrabold leading-tight text-accent-deep sm:px-2.5 sm:text-xs">{localizedPriceLabel(item.priceLabel, language)}</span>
+                                {item.promo && (
+                                  <span className="whitespace-nowrap rounded-full bg-accent-deep px-2 py-1 text-[0.7rem] font-extrabold uppercase leading-tight tracking-[0.08em] text-surface sm:px-2.5 sm:text-xs">{t.promo}</span>
+                                )}
+                              </span>
+                              <span className="sr-only">, {selectedServiceId === item.id ? t.selected : ""}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    );
+                  })}
                 </div>
                 <div className="mt-5 flex justify-end">
                   <PrimaryButton onClick={proceed} type="button" disabled={!selectedServiceId}>{t.continue}</PrimaryButton>
@@ -660,7 +708,7 @@ export default function BookingExperience({ initialServiceId = "", initialSkopje
               <CarouselPanel active={flow.step === "appointment"} index={1} panelRef={(node) => { carouselPanelRefs.current[1] = node; }}>
               <section className="pt-3">
                 <h2 ref={appointmentStepRef} tabIndex="-1" className="text-3xl font-bold tracking-[-0.025em] outline-none">{t.chooseDate}</h2>
-                <DateRail dates={quickDates} selected={flow.date} invalid={flow.availability === "invalid"} copy={t} onSelect={(value) => set("date", value)} />
+                <DateRail dates={quickDates} min={stableSkopjeDate} max={dateMax} selected={flow.date} invalid={flow.availability === "invalid"} copy={t} onSelect={(value) => set("date", value)} />
                 <p ref={flow.notice === "slotRequired" ? undefined : statusRef} id="date-status" tabIndex="-1" aria-live="polite" className="mt-4 min-h-6 text-sm font-semibold text-accent-deep outline-none">
                   {flow.availability === "loading" ? t.loading
                     : availabilityErrors.has(flow.availability) ? availabilityMessage

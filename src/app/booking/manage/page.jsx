@@ -1,4 +1,5 @@
 import BookingManagementExperience from '../../../components/booking/BookingManagementExperience';
+import { getBookingClockOffsetMs } from '../../../lib/booking/clock.mjs';
 
 export const metadata = Object.freeze({
   title: 'Управување со термин | Glamour Studio',
@@ -8,9 +9,12 @@ export const metadata = Object.freeze({
 });
 
 export default function BookingManagementPage() {
+  // Always 0 outside the development-only fake clock, so the statically
+  // rendered production page never freezes a build-time date.
+  const clockOffsetMs = getBookingClockOffsetMs();
   return (
     <>
-      <BookingManagementExperience />
+      <BookingManagementExperience clockOffsetMs={clockOffsetMs} />
       <noscript>
         <main lang="mk">
           <h1>Управување со термин</h1>

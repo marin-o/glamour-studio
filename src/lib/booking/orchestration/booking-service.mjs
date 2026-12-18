@@ -3,7 +3,7 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { Temporal } from '@js-temporal/polyfill';
 import { getAvailableStarts } from '../availability.mjs';
-import { getService, getServiceOccupancyMinutes, getServiceWorkTrack, POST_SERVICE_BUFFER_MINUTES } from '../services.mjs';
+import { getService, getServiceOccupancyMinutes, getServiceWorkTrack, isServiceBookableAt, POST_SERVICE_BUFFER_MINUTES } from '../services.mjs';
 import { getWorkingWindow, STUDIO_TIME_ZONE } from '../studio-rules.mjs';
 import { BookingError, asBookingError } from './errors.mjs';
 import { assertCoordinationPorts, assertLease, assertState } from './ports.mjs';
@@ -79,6 +79,8 @@ export function createBookingService({ calendar, ports, policy, management, now 
     if (!requestContext || !validText(requestContext.subjectDigest, 32, 128)) throw new BookingError('BOOKING_NOT_CONFIGURED', 503);
     const rate = validRate(await ports.rateLimit.check({ action: 'availability', subjectDigest: requestContext.subjectDigest, serviceId: service.id, date }));
     if (!rate.allowed) throw new BookingError('RATE_LIMITED', 429, { retryAfter: rate.retryAfter });
+    // A promo outside its booking window has no bookable slots (same safe empty shape as beyond the horizon).
+    if (!isServiceBookableAt(service.id, Temporal.Instant.from(now()))) return { serviceId: service.id, date, starts: [] };
     try { const busy = await calendar.getBusyIntervals({ timeMin: window.opening, timeMax: window.closing }); return { serviceId: service.id, date, starts: getAvailableStarts({ serviceId: service.id, date, busyIntervals: busy, constraints: { now: Temporal.Instant.from(now()).toString(), leadTimeMinutes: policy.leadTimeMinutes, bookingHorizonDays: policy.bookingHorizonDays } }) }; } catch (error) { throw error instanceof BookingError ? error : asBookingError(error); }
   }
   async function book(input, idempotencyKey, requestContext) {
@@ -107,7 +109,8 @@ export function createBookingService({ calendar, ports, policy, management, now 
       if (record.state === 'pending') {
         await protectOperation(lease); const busy = await calendar.getBusyIntervals({ timeMin: start.subtract({ minutes: POST_SERVICE_BUFFER_MINUTES }).toString(), timeMax: end.toString() });
         if (!Array.isArray(busy) || busy.some((entry) => !entry || typeof entry.start !== 'string' || typeof entry.end !== 'string')) throw new BookingError('CALENDAR_UNAVAILABLE', 503);
-        if (!getAvailableStarts({ serviceId: service.id, date, busyIntervals: busy, constraints: { now: Temporal.Instant.from(now()).toString(), leadTimeMinutes: policy.leadTimeMinutes, bookingHorizonDays: policy.bookingHorizonDays } }).includes(start.toString())) {
+        // A closed promo window rejects new bookings like any unavailable slot; confirmed replays above stay valid.
+        if (!isServiceBookableAt(service.id, Temporal.Instant.from(now())) || !getAvailableStarts({ serviceId: service.id, date, busyIntervals: busy, constraints: { now: Temporal.Instant.from(now()).toString(), leadTimeMinutes: policy.leadTimeMinutes, bookingHorizonDays: policy.bookingHorizonDays } }).includes(start.toString())) {
           try { await transition(keyDigest, record, 'conflict', { code: 'SLOT_UNAVAILABLE' }); } catch { throw new BookingError('BOOKING_UNKNOWN', 503); }
           throw new BookingError('SLOT_UNAVAILABLE', 409);
         }

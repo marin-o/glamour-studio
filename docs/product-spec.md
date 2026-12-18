@@ -94,6 +94,11 @@ The confirmed booking catalog is:
 - Highlights: from 3500 MKD, 4 hours.
 - Keratin Treatment for hydration: 1500–2000 MKD, 90 minutes.
 - Makeup: 1500 MKD, 1 hour.
+- Lash lift (Ламинирање на трепки): 1500 MKD, 1 hour.
+- Brow lamination (Ламинирање на веѓи): 1500 MKD, 1 hour.
+- Package: Lash Lift and Brow Lamination (Пакет ламинирање на трепки и веѓи):
+  2500 MKD, 90 minutes.
+- Silk lashes (Свилени трепки): 1500 MKD, 2 hours.
 - Balayage: from 4500 MKD, 5 hours.
 
 The studio is open every day. April through August hours are 06:00–18:00;

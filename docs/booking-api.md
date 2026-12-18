@@ -10,8 +10,18 @@ It returns a confirmed booking with server-derived service/times and a
 notification state: `requested` or `unknown`. Phone, email,
 Calendar IDs, provider details, and event descriptions are never returned.
 Work-track classification is derived server-side from the trusted `serviceId`
-(`makeup` is makeup; every other confirmed catalogue service is hair). It is
-not a public request or response field.
+(`makeup`, `lash-lift`, `brow-lamination`, `silk-lashes`, and
+`lash-brow-package` are makeup; every other confirmed catalogue service is
+hair). It is not a public request or response field.
+
+Catalogue entries may carry a promo window in `src/lib/booking/services.mjs`
+(`bookableFrom?`, `bookableUntil`, `appointmentsUntil?`, inclusive
+`Europe/Skopje` dates). Outside the booking window availability returns `200`
+with `starts: []` and a new booking returns `409 SLOT_UNAVAILABLE`; dates after
+`appointmentsUntil` likewise have no starts. Existing promo bookings may still
+be rescheduled after the booking window closes, but only to dates up to
+`appointmentsUntil`. No new public error codes exist. `lash-brow-package` is
+bookable through 2027-02-28 for appointments through 2027-03-14.
 
 Public failures are stable envelopes `{ ok: false, error: { code } }`: invalid
 requests use `400`, taken slots/idempotency mismatches use `409`, bodies over

@@ -440,8 +440,16 @@ the rendered bottom bar height, reserve a four-thirds-height cubby around it,
 and center the fixed bar inside that space. On desktop, subtract that measured
 space and the route's top inset from the aligned image/form row so the page
 itself stays within one dynamic viewport and the bar never overlaps either
-surface. Keep the ten-choice Service step compact enough to fit without its own
-scrollbar. If a short desktop viewport cannot contain a later active form,
+surface. Keep the Service step compact enough to fit without its own scrollbar
+where possible; with fourteen services a short desktop viewport may fall back to
+the working-sheet scroll below. The Service step opens with an All / Hair /
+Makeup (Сите / Коса / Шминка) `aria-pressed` pill group styled like the date
+pills; All shows hair then makeup services, each introduced by a quiet uppercase
+track label with a thin rule, while a single-track filter shows one unlabelled
+grid. Filtering never clears the selected service. When a group has an odd
+count, its last card spans both columns. Promo services add a filled
+`accent-deep` uppercase "Промо" / "Promo" chip after the duration and price
+chips and disappear from the list once their promo window closes. If a short desktop viewport cannot contain a later active form,
 scroll only the working sheet, mark that nested region to bypass global Lenis,
 and keep the image and page frame fixed. Mobile retains normal document flow
 plus the measured bottom cubby.
