@@ -82,3 +82,11 @@ test('closed promo through the fake-mode runtime and a foreign HTTP handler retu
   assert.equal(booked.status, 201);
   assert.equal(calendarState.events.size, 1);
 });
+
+test('retired service through the fake-mode runtime and a foreign HTTP handler returns 409 and never touches the calendar', async () => {
+  const { handler, calendarState } = await compose();
+  const input = { serviceId: 'hair-straightening-ironing', start: '2027-03-03T09:00:00Z', ...contact };
+  assert.deepEqual(await call(handler, input, 'retired-key-1'), { status: 409, body: { ok: false, error: { code: 'SLOT_UNAVAILABLE' } } });
+  assert.deepEqual(await call(handler, input, 'retired-key-1'), { status: 409, body: { ok: false, error: { code: 'SLOT_UNAVAILABLE' } } });
+  assert.equal(calendarState.events.size, 0);
+});

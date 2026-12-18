@@ -11,6 +11,12 @@ const promoWindows = {
   'lash-brow-package': { bookableUntil: '2027-02-28', appointmentsUntil: '2027-03-14' },
 };
 
+// Retired services stay in the catalogue so existing bookings (management
+// links, emails, Calendar events) keep resolving by ID, but they are never
+// offered for new online booking. Existing bookings may still be cancelled
+// and rescheduled through the management flow.
+const retiredServiceIds = ['hair-straightening-ironing'];
+
 const catalog = [
   ['short-hair-haircut', 'Short-hair haircut', '400–500 MKD', 30],
   ['long-hair-haircut', 'Long-hair haircut', '700–900 MKD', 30],
@@ -50,20 +56,29 @@ export function normalizePromoWindow(promo, label = 'promo') {
 }
 
 /** Builds the frozen catalogue; exported for misconfiguration tests. */
-export function buildServiceCatalog(entries, promos = {}) {
+export function buildServiceCatalog(entries, promos = {}, retired = []) {
   const ids = new Set(entries.map(([id]) => id));
   for (const id of Object.keys(promos)) {
     if (!ids.has(id)) throw new RangeError(`Promo configured for unknown service: ${id}.`);
   }
+  const retiredIds = new Set(retired);
+  for (const id of retiredIds) {
+    if (!ids.has(id)) throw new RangeError(`Retirement configured for unknown service: ${id}.`);
+    if (Object.hasOwn(promos, id)) throw new RangeError(`Retired service must not have a promo: ${id}.`);
+  }
   return Object.freeze(
     entries.map(([id, name, priceLabel, durationMinutes]) => {
       const promo = Object.hasOwn(promos, id) ? normalizePromoWindow(promos[id], `${id}.promo`) : undefined;
-      return Object.freeze({ id, name, priceLabel, durationMinutes, ...(promo ? { promo } : {}) });
+      return Object.freeze({ id, name, priceLabel, durationMinutes, ...(promo ? { promo } : {}), ...(retiredIds.has(id) ? { retired: true } : {}) });
     }),
   );
 }
 
-export const SERVICES = buildServiceCatalog(catalog, promoWindows);
+/** Every catalogue service, including retired ones kept for existing bookings. */
+export const SERVICES = buildServiceCatalog(catalog, promoWindows, retiredServiceIds);
+
+/** Catalogue services that are not retired (promo windows not applied), in catalogue order. */
+export const OFFERED_SERVICES = Object.freeze(SERVICES.filter((service) => !service.retired));
 
 const servicesById = new Map(SERVICES.map((service) => [service.id, service]));
 const bookingDurationById = new Map(catalog.map(([id, _name, _priceLabel, durationMinutes, bookingDurationMinutes = durationMinutes]) => [id, bookingDurationMinutes]));
@@ -107,9 +122,21 @@ export function isPromoWindowOpenAt(promo, now) {
   return (promo.bookableFrom === undefined || today >= promo.bookableFrom) && today <= promo.bookableUntil;
 }
 
-/** True when the service can be booked online at `now` (always true for non-promo services). */
+/** True when the service is retired: resolvable for existing bookings, never newly bookable. */
+export function isServiceRetired(serviceId) {
+  return getService(serviceId).retired === true;
+}
+
+/**
+ * True when the service can be booked online at `now`: never for retired
+ * services, always for other non-promo services.
+ */
 export function isServiceBookableAt(serviceId, now) {
-  const { promo } = getService(serviceId);
+  const { promo, retired } = getService(serviceId);
+  if (retired) {
+    skopjePlainDateOf(now); // keep `now` validation consistent across services
+    return false;
+  }
   return !promo || isPromoWindowOpenAt(promo, now);
 }
 
@@ -125,7 +152,7 @@ export function isAppointmentDateAllowed(serviceId, skopjeDate) {
   return !promo || skopjeDate <= promo.appointmentsUntil;
 }
 
-/** Catalogue services bookable at `now`, in catalogue order. */
+/** Catalogue services bookable at `now` (no retired or closed promos), in catalogue order. */
 export function getBookableServices(now) {
   return SERVICES.filter((service) => isServiceBookableAt(service.id, now));
 }

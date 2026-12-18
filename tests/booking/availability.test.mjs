@@ -16,7 +16,7 @@ test('the catalog contains exactly the confirmed services', () => {
     { id: 'short-hair-haircut', name: 'Short-hair haircut', priceLabel: '400–500 MKD', durationMinutes: 30 },
     { id: 'long-hair-haircut', name: 'Long-hair haircut', priceLabel: '700–900 MKD', durationMinutes: 30 },
     { id: 'hairstyling', name: 'Hairstyling', priceLabel: '1300–1800 MKD', durationMinutes: 30 },
-    { id: 'hair-straightening-ironing', name: 'Hair straightening/ironing', priceLabel: '500 MKD', durationMinutes: 30 },
+    { id: 'hair-straightening-ironing', name: 'Hair straightening/ironing', priceLabel: '500 MKD', durationMinutes: 30, retired: true },
     { id: 'hair-curling', name: 'Hair curling', priceLabel: '500–1500 MKD', durationMinutes: 30 },
     { id: 'hair-coloring', name: 'Hair coloring', priceLabel: '1200–2000 MKD', durationMinutes: 90 },
     { id: 'highlights', name: 'Highlights', priceLabel: 'from 3500 MKD', durationMinutes: 240 },

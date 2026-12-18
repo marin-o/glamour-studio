@@ -17,6 +17,7 @@ import {
   isPromoWindowOpenAt,
   isServiceBookableAt,
   normalizePromoWindow,
+  OFFERED_SERVICES,
   SERVICES,
   skopjePlainDateOf,
 } from '../../src/lib/booking/services.mjs';
@@ -87,9 +88,9 @@ test('appointments allowed through 2027-03-14 only for the promo', () => {
 });
 
 test('bookable catalogue keeps order and drops expired promos', () => {
-  assert.deepEqual(getBookableServices(new Date(LAST_BOOKABLE_MINUTE)).map((service) => service.id), SERVICES.map((service) => service.id));
+  assert.deepEqual(getBookableServices(new Date(LAST_BOOKABLE_MINUTE)).map((service) => service.id), OFFERED_SERVICES.map((service) => service.id));
   const after = getBookableServices(new Date(WINDOW_CLOSED)).map((service) => service.id);
-  assert.deepEqual(after, SERVICES.map((service) => service.id).filter((id) => id !== PROMO));
+  assert.deepEqual(after, OFFERED_SERVICES.map((service) => service.id).filter((id) => id !== PROMO));
 });
 
 test('filter grouping honours a bookable subset', () => {

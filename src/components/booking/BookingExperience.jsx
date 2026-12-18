@@ -14,7 +14,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useLanguage } from "../LanguageProvider";
 import SiteNavigation from "../SiteNavigation";
 import { TransitionLink } from "../motion/PageTransition";
-import { SERVICES } from "../../lib/booking/services.mjs";
+import { OFFERED_SERVICES, SERVICES } from "../../lib/booking/services.mjs";
 import { bookingCopy, localizedPriceLabel, serviceNames } from "../../lib/booking/booking-copy";
 import { homepageCopy } from "../../lib/homepage-copy";
 import { homepageHeroMedia } from "../../lib/homepage-media";
@@ -372,7 +372,7 @@ export default function BookingExperience({ bookableServiceIds, initialServiceId
   // windows); the client never re-evaluates the clock, so hydration matches.
   const bookableKey = Array.isArray(bookableServiceIds) ? bookableServiceIds.join("|") : null;
   const bookableServices = useMemo(
-    () => bookableKey === null ? SERVICES : SERVICES.filter((item) => bookableKey.split("|").includes(item.id)),
+    () => bookableKey === null ? OFFERED_SERVICES : OFFERED_SERVICES.filter((item) => bookableKey.split("|").includes(item.id)),
     [bookableKey],
   );
   const serviceGroups = useMemo(() => groupServicesByTrack(serviceFilter, bookableServices), [serviceFilter, bookableServices]);

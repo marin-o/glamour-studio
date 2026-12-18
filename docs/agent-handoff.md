@@ -16,7 +16,8 @@
   has an All/Hair/Makeup filter; the package uses a reusable promo window
   (bookable through 2027-02-28, appointments through 2027-03-14 Skopje). The
   click-through also fixed a pre-existing cross-bundle `BookingError` bug that
-  turned every live booking error into 503. Macedonian prices read `од`.
+  turned every live booking error into 503. Macedonian prices read `од`. Task 063 retired Пеглање (500 MKD); its ID
+  stays resolvable for existing bookings.
   Verify the Netlify deploy of this push and live availability. Task 061's
   Lookbook rendered review is still open.
 
