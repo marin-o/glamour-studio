@@ -48,3 +48,5 @@ Stop offering "Пеглање" / Hair straightening/ironing (`hair-straightening
   clean; `pnpm build` passed. No rendered check (conservative policy).
 - Transition: complete at 2026-12-18. Approved by: Owner (push instruction
   relayed by the maintainer).
+- Reverted by task 064 on 2026-12-24: the owner wanted Пеглање kept and a
+  missing Фенирање service added.

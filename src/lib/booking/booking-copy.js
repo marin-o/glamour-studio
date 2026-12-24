@@ -220,6 +220,7 @@ export const serviceNames = {
   'short-hair-haircut': bilingual('Шишање – кратка коса', 'Short-hair haircut'),
   'long-hair-haircut': bilingual('Шишање – долга коса', 'Long-hair haircut'),
   'hair-straightening-ironing': bilingual('Пеглање', 'Hair straightening / ironing'),
+  'blow-dry': bilingual('Фенирање', 'Blow-dry'),
   'hair-curling': bilingual('Виткање', 'Hair curling'),
   'hair-coloring': bilingual('Фарбање', 'Hair coloring'),
   highlights: bilingual('Шатирање', 'Highlights'),

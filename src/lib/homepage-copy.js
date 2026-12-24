@@ -87,8 +87,8 @@ const homepageContent = {
         id: "haircuts-styling",
         label: bilingual("Шишање и стилизирање", "Haircuts & styling"),
         description: bilingual(
-          "Кратка и долга коса, фризура и виткање.",
-          "Short and long hair, styling and curling.",
+          "Кратка и долга коса, пеглање, фенирање и виткање.",
+          "Short and long hair, straightening, blow-dry and curling.",
         ),
       },
       {

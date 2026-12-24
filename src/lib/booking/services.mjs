@@ -15,13 +15,15 @@ const promoWindows = {
 // links, emails, Calendar events) keep resolving by ID, but they are never
 // offered for new online booking. Existing bookings may still be cancelled
 // and rescheduled through the management flow.
-const retiredServiceIds = ['hair-straightening-ironing'];
+// Empty for now; add an ID here to retire a service.
+const retiredServiceIds = [];
 
 const catalog = [
   ['short-hair-haircut', 'Short-hair haircut', '400–500 MKD', 30],
   ['long-hair-haircut', 'Long-hair haircut', '700–900 MKD', 30],
   ['hairstyling', 'Hairstyling', '1300–1800 MKD', 30],
   ['hair-straightening-ironing', 'Hair straightening/ironing', '500 MKD', 30],
+  ['blow-dry', 'Blow-dry', '500 MKD', 30],
   ['hair-curling', 'Hair curling', '500–1500 MKD', 30],
   ['hair-coloring', 'Hair coloring', '1200–2000 MKD', 90],
   ['highlights', 'Highlights', 'from 3500 MKD', 240, 60],

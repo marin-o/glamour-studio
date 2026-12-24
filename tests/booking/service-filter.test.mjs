@@ -22,8 +22,8 @@ test('all lists every offered service grouped hair first then makeup in catalogu
   assert.deepEqual(ids(groups[1]), catalogueIdsFor('makeup'));
   assert.equal(groups[0].services.length + groups[1].services.length, OFFERED_SERVICES.length);
   assert.ok(ids(groups[0]).includes('balayage'));
-  assert.equal(ids(groups[0]).includes('hair-straightening-ironing'), false);
-  assert.equal(groups[0].services.length, 8);
+  assert.equal(groups[0].services.length, 10);
+  assert.equal(OFFERED_SERVICES.length, 15);
   assert.deepEqual(ids(groups[1]), ['makeup', 'lash-lift', 'brow-lamination', 'silk-lashes', 'lash-brow-package']);
   assert.deepEqual(groupServicesByTrack().map((group) => group.track), ['hair', 'makeup']);
 });

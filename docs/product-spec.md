@@ -88,6 +88,8 @@ The confirmed booking catalog is:
 - Short-hair haircut: 400–500 MKD, 30 minutes.
 - Long-hair haircut: 700–900 MKD, 30 minutes.
 - Hairstyling: 1300–1800 MKD, 30 minutes.
+- Hair straightening/ironing (Пеглање): 500 MKD, 30 minutes.
+- Blow-dry (Фенирање): 500 MKD, 30 minutes.
 - Hair curling: 500–1500 MKD, 30 minutes.
 - Hair coloring: 1200–2000 MKD, 90 minutes.
 - Highlights: from 3500 MKD, 4 hours.
@@ -99,9 +101,6 @@ The confirmed booking catalog is:
   2500 MKD, 90 minutes.
 - Silk lashes (Свилени трепки): 1500 MKD, 2 hours.
 - Balayage: from 4500 MKD, 5 hours.
-
-Hair straightening/ironing (Пеглање, 500 MKD) was retired on 2026-12-18 at the
-owner's request; its ID stays resolvable only for existing bookings.
 
 The studio is open every day. April through August hours are 06:00–18:00;
 September through March hours are 10:00–18:00.

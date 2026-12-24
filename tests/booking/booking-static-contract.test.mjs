@@ -55,7 +55,7 @@ test('booking controls retain lifecycle hooks while customer notices stay in one
     {
       id: 'haircuts-styling',
       label: 'Шишање и стилизирање',
-      description: 'Кратка и долга коса, фризура и виткање.',
+      description: 'Кратка и долга коса, пеглање, фенирање и виткање.',
     },
     {
       id: 'colour-treatments',
@@ -72,7 +72,7 @@ test('booking controls retain lifecycle hooks while customer notices stay in one
     {
       id: 'haircuts-styling',
       label: 'Haircuts & styling',
-      description: 'Short and long hair, styling and curling.',
+      description: 'Short and long hair, straightening, blow-dry and curling.',
     },
     {
       id: 'colour-treatments',
